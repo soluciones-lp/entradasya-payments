@@ -1,0 +1,88 @@
+# Pipeline de payments: cada push a la rama develop verifica el código, construye la imagen,
+# la prueba y guarda los artifacts (se descargan en la pestaña Actions, dentro de cada ejecución).
+name: CI payments
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:   # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true   # un push nuevo reemplaza al que sigue en curso
+
+env:
+  IMAGEN: entradasya-payments:${{ github.sha }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Base temporal, con los mismos valores de .env.example
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: payments_user
+          POSTGRES_PASSWORD: cambiar
+          POSTGRES_DB: payments_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U payments_user -d payments_db"
+          --health-interval 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+
+      - name: Verificar formato y errores comunes
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          test -z "$(gofmt -l .)" || { echo "Archivos sin gofmt:"; gofmt -l .; exit 1; }
+          go vet ./...
+
+      - name: Construir la imagen
+        run: docker build -t "$IMAGEN" .
+
+      - name: Crear las tablas
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U payments_user -d payments_db < sql/schema.sql
+
+      - name: Probar que el contenedor responde
+        run: |
+          docker run -d --name prueba --network host --env-file .env.example "$IMAGEN"
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3004/health \
+            || { echo "El contenedor no respondió"; docker logs prueba; exit 1; }
+
+      - name: Preparar los artifacts
+        run: |
+          mkdir -p artifacts/paquete
+          docker cp prueba:/app/payments artifacts/paquete/
+          cp -r sql artifacts/paquete/
+          docker save "$IMAGEN" | gzip > artifacts/payments-imagen.tar.gz
+
+      # Artifact 1: el binario compilado
+      - uses: actions/upload-artifact@v7
+        with:
+          name: payments-paquete
+          path: artifacts/paquete
+          if-no-files-found: error
+          retention-days: 7
+
+      # Artifact 2: la imagen Docker. Para usarla: docker load -i payments-imagen.tar.gz
+      # Dura 1 día porque pesa más y el espacio de artifacts de GitHub es limitado.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: payments-imagen
+          path: artifacts/payments-imagen.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

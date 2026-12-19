@@ -6,7 +6,7 @@
 | **Tecnología** | Go 1.22+ (`net/http` de la biblioteca estándar + pgx) |
 | **Puerto** | 3004 (**interno**: Nginx no lo publica) |
 | **Base de datos** | `payments_db` (usuario `payments_user`) |
-| **Contrato** | [contratos/payments.md](../../contratos/payments.md) y [acuerdos globales](../../contratos/00-acuerdos-globales.md) |
+| **Contrato** | [contratos/payments.md](https://github.com/soluciones-lp/eventos/blob/main/contratos/payments.md) y [acuerdos globales](https://github.com/soluciones-lp/eventos/blob/main/contratos/00-acuerdos-globales.md) |
 
 Simula una pasarela de pago. **No se usa dinero real.** Solo `orders` lo llama.
 
@@ -48,7 +48,7 @@ Simula una pasarela de pago. **No se usa dinero real.** Solo `orders` lo llama.
 
 ## Cómo ejecutarlo
 
-**Requisitos:** Go 1.22 o superior, y PostgreSQL con `payments_db` creada (ver [infra/postgres/init.sql](../../infra/postgres/init.sql)).
+**Requisitos:** Go 1.22 o superior, y PostgreSQL con `payments_db` creada (ver [infra/postgres/init.sql](https://github.com/soluciones-lp/eventos/blob/main/infra/postgres/init.sql)).
 
 ```bash
 cp .env.example .env

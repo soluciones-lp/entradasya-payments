@@ -17,7 +17,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Cuerpo de POST /payments según ../../contratos/payments.md
+// Cuerpo de POST /payments según https://github.com/soluciones-lp/eventos/blob/main/contratos/payments.md
 type card struct {
 	Number string `json:"number"`
 	Holder string `json:"holder"`
