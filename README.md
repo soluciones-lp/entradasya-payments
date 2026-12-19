@@ -73,3 +73,14 @@ curl -X POST http://localhost:3004/payments -H "X-Internal-Token: <INTERNAL_API_
 ```
 
 Repite la primera llamada: debe devolver **el mismo `paymentId`**.
+
+## Imagen firmada
+
+Cada push a `develop` que pasa los scanners y las pruebas publica `ghcr.io/soluciones-lp/entradasya-payments:develop`, firmada con [Cosign](https://docs.sigstore.dev/). Para comprobar que la creó este pipeline y que nadie la cambió:
+
+```bash
+docker login ghcr.io     # usuario de GitHub y un token (classic) con permiso read:packages
+cosign verify ghcr.io/soluciones-lp/entradasya-payments:develop \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/soluciones-lp/entradasya-payments/.github/workflows/ci.yml@refs/heads/develop
+```
