@@ -14,5 +14,6 @@ FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=build /out/payments /app/payments
 COPY sql ./sql
+USER nonroot
 EXPOSE 3004
 ENTRYPOINT ["/app/payments"]
